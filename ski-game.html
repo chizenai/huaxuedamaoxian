@@ -204,8 +204,10 @@
         let groundY = 500;
         let mountainOffset = 0;
         let slopeOffset = 0;
-        let lastObstacleX = -200;
-        const minObstacleDistance = 250;
+        let obstacleTimer = 0;
+        let coinTimer = 0;
+        const minObstacleInterval = 80;
+        const maxObstacleInterval = 150;
         
         function getGroundY(x) {
             const baseY = 400;
@@ -459,10 +461,11 @@
         function spawnObstacle() {
             if (isBonusMode) return;
             
-            const distanceToLastObstacle = canvas.width + 50 - lastObstacleX;
-            if (distanceToLastObstacle < minObstacleDistance) return;
+            obstacleTimer++;
             
-            if (Math.random() < 0.02) {
+            const interval = Math.random() * (maxObstacleInterval - minObstacleInterval) + minObstacleInterval;
+            
+            if (obstacleTimer >= interval) {
                 const type = Math.random() < 0.5 ? 'rock' : 'tree';
                 const obstacle = {
                     x: canvas.width + 50,
@@ -471,7 +474,7 @@
                     type: type
                 };
                 obstacles.push(obstacle);
-                lastObstacleX = obstacle.x;
+                obstacleTimer = 0;
                 
                 const obsGroundY = getGroundY(obstacle.x + obstacle.width / 2);
                 
@@ -491,6 +494,24 @@
                         collected: false
                     };
                     coinItems.push(coin);
+                }
+            } else {
+                coinTimer++;
+                
+                if (coinTimer >= 120 && obstacles.length === 0) {
+                    const groundYAtSpawn = getGroundY(canvas.width + 50);
+                    const coinCount = Math.floor(Math.random() * 3) + 1;
+                    
+                    for (let i = 0; i < coinCount; i++) {
+                        const coin = {
+                            x: canvas.width + 50 + i * 35,
+                            y: groundYAtSpawn - 50 - Math.random() * 30,
+                            size: 25,
+                            collected: false
+                        };
+                        coinItems.push(coin);
+                    }
+                    coinTimer = 0;
                 }
             }
         }
@@ -631,7 +652,8 @@
             coinItems = [];
             mountainOffset = 0;
             slopeOffset = 0;
-            lastObstacleX = -200;
+            obstacleTimer = 0;
+            coinTimer = 0;
             
             player.x = 150;
             player.y = getGroundY(player.x + player.width / 2) - player.height;
