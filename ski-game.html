@@ -50,12 +50,44 @@
             left: 50%;
             transform: translate(-50%, -50%);
             color: #FFD700;
-            font-size: 40px;
+            font-size: 50px;
             font-weight: bold;
-            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.7);
+            text-shadow: 4px 4px 8px rgba(0, 0, 0, 0.8), 0 0 20px rgba(255, 215, 0, 0.8);
             display: none;
             z-index: 20;
-            animation: pulse 1s infinite;
+            text-align: center;
+            pointer-events: none;
+        }
+        
+        #bonusMode.active {
+            animation: bonusPulse 0.8s infinite, glow 1.5s infinite alternate;
+        }
+        
+        #bonusModeTitle {
+            display: block;
+            margin-bottom: 10px;
+        }
+        
+        #bonusTimer {
+            font-size: 30px;
+            color: #FFFFFF;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7);
+        }
+        
+        #bonusOverlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(255, 215, 0, 0.3) 0%, transparent 70%);
+            display: none;
+            z-index: 19;
+            pointer-events: none;
+        }
+        
+        #bonusOverlay.active {
+            animation: overlayPulse 1.5s infinite alternate;
         }
         #gameOver {
             position: absolute;
@@ -137,6 +169,37 @@
             0%, 100% { transform: translate(-50%, -50%) scale(1); }
             50% { transform: translate(-50%, -50%) scale(1.1); }
         }
+        
+        @keyframes bonusPulse {
+            0%, 100% { 
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 1;
+            }
+            50% { 
+                transform: translate(-50%, -50%) scale(1.15);
+                opacity: 0.9;
+            }
+        }
+        
+        @keyframes glow {
+            0% { 
+                text-shadow: 4px 4px 8px rgba(0, 0, 0, 0.8), 0 0 20px rgba(255, 215, 0, 0.8);
+            }
+            100% { 
+                text-shadow: 4px 4px 8px rgba(0, 0, 0, 0.8), 0 0 40px rgba(255, 215, 0, 1), 0 0 60px rgba(255, 165, 0, 0.6);
+            }
+        }
+        
+        @keyframes overlayPulse {
+            0% { 
+                opacity: 0.3;
+                transform: scale(1);
+            }
+            100% { 
+                opacity: 0.6;
+                transform: scale(1.1);
+            }
+        }
     </style>
 </head>
 <body>
@@ -149,7 +212,12 @@
             <div>⚡ 速度: <span id="speed">3</span></div>
         </div>
         
-        <div id="bonusMode">🌟 奖励关卡! 🌟</div>
+        <div id="bonusMode">
+            <span id="bonusModeTitle">🌟 奖励关卡! 🌟</span>
+            <span id="bonusTimer">剩余: 10.0秒</span>
+        </div>
+        
+        <div id="bonusOverlay"></div>
         
         <div id="gameOver">
             <h1>游戏结束!</h1>
@@ -174,6 +242,8 @@
         const startScreen = document.getElementById('startScreen');
         const gameOverScreen = document.getElementById('gameOver');
         const bonusModeText = document.getElementById('bonusMode');
+        const bonusOverlay = document.getElementById('bonusOverlay');
+        const bonusTimerDisplay = document.getElementById('bonusTimer');
         const startBtn = document.getElementById('startBtn');
         const restartBtn = document.getElementById('restartBtn');
         
@@ -596,6 +666,7 @@
             
             if (isBonusMode) {
                 bonusTimer++;
+                updateBonusTimerDisplay();
                 if (bonusTimer >= bonusDuration) {
                     exitBonusMode();
                 }
@@ -620,12 +691,32 @@
             bonusTimer = 0;
             obstacles = [];
             coinsForBonus = 0;
+            
             bonusModeText.style.display = 'block';
+            bonusOverlay.style.display = 'block';
+            
+            bonusModeText.offsetHeight;
+            bonusOverlay.offsetHeight;
+            
+            bonusModeText.classList.add('active');
+            bonusOverlay.classList.add('active');
+            
+            updateBonusTimerDisplay();
         }
         
         function exitBonusMode() {
             isBonusMode = false;
+            
             bonusModeText.style.display = 'none';
+            bonusOverlay.style.display = 'none';
+            
+            bonusModeText.classList.remove('active');
+            bonusOverlay.classList.remove('active');
+        }
+        
+        function updateBonusTimerDisplay() {
+            const remainingSeconds = (bonusDuration - bonusTimer) / 60;
+            bonusTimerDisplay.textContent = `剩余: ${remainingSeconds.toFixed(1)}秒`;
         }
         
         function updateUI() {
