@@ -209,9 +209,9 @@
         
         function getGroundY(x) {
             const baseY = 400;
-            const slopeY = (x + slopeOffset) * 0.05;
-            const waveY = Math.sin((x + slopeOffset) * 0.01) * 20;
-            return Math.min(baseY + slopeY + waveY, 550);
+            const slopeY = (canvas.width - x - slopeOffset) * 0.08;
+            const waveY = Math.sin((x + slopeOffset) * 0.01) * 15;
+            return Math.max(Math.min(baseY + slopeY + waveY, 500), 350);
         }
         
         function initSnowflakes() {
@@ -650,7 +650,8 @@
         }
         
         function jump() {
-            if (!player.isJumping && player.y >= groundY - player.height - 5) {
+            const currentGroundY = getGroundY(player.x + player.width / 2);
+            if (!player.isJumping && player.y >= currentGroundY - player.height - 5) {
                 player.velocityY = player.jumpPower;
                 player.isJumping = true;
             }
