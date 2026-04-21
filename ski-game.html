@@ -203,6 +203,16 @@
         let snowflakes = [];
         let groundY = 500;
         let mountainOffset = 0;
+        let slopeOffset = 0;
+        let lastObstacleX = -200;
+        const minObstacleDistance = 250;
+        
+        function getGroundY(x) {
+            const baseY = 400;
+            const slopeY = (x + slopeOffset) * 0.05;
+            const waveY = Math.sin((x + slopeOffset) * 0.01) * 20;
+            return Math.min(baseY + slopeY + waveY, 550);
+        }
         
         function initSnowflakes() {
             snowflakes = [];
@@ -264,15 +274,24 @@
             }
             
             ctx.fillStyle = isBonusMode ? '#FFD700' : '#FFFFFF';
-            ctx.fillRect(0, groundY, canvas.width, canvas.height - groundY);
+            ctx.beginPath();
+            ctx.moveTo(0, getGroundY(0));
+            for (let x = 0; x <= canvas.width; x += 5) {
+                ctx.lineTo(x, getGroundY(x));
+            }
+            ctx.lineTo(canvas.width, canvas.height);
+            ctx.lineTo(0, canvas.height);
+            ctx.closePath();
+            ctx.fill();
             
             ctx.strokeStyle = isBonusMode ? '#FFA500' : '#E8E8E8';
             ctx.lineWidth = 2;
             for (let i = 0; i < 10; i++) {
                 const x = ((i * 100 - mountainOffset) % (canvas.width + 200)) - 100;
+                const y = getGroundY(x);
                 ctx.beginPath();
-                ctx.moveTo(x, groundY + 20);
-                ctx.lineTo(x + 50, groundY + 20);
+                ctx.moveTo(x, y + 20);
+                ctx.lineTo(x + 50, y + 20);
                 ctx.stroke();
             }
             
@@ -355,38 +374,40 @@
         
         function drawObstacles() {
             obstacles.forEach(obs => {
+                const obsGroundY = getGroundY(obs.x + obs.width / 2);
+                
                 if (obs.type === 'rock') {
                     ctx.fillStyle = '#696969';
                     ctx.beginPath();
-                    ctx.moveTo(obs.x, groundY);
-                    ctx.lineTo(obs.x + obs.width / 2, groundY - obs.height);
-                    ctx.lineTo(obs.x + obs.width, groundY);
+                    ctx.moveTo(obs.x, obsGroundY);
+                    ctx.lineTo(obs.x + obs.width / 2, obsGroundY - obs.height);
+                    ctx.lineTo(obs.x + obs.width, obsGroundY);
                     ctx.closePath();
                     ctx.fill();
                     
                     ctx.fillStyle = '#808080';
                     ctx.beginPath();
-                    ctx.moveTo(obs.x + 10, groundY);
-                    ctx.lineTo(obs.x + obs.width / 2, groundY - obs.height + 5);
-                    ctx.lineTo(obs.x + obs.width - 10, groundY);
+                    ctx.moveTo(obs.x + 10, obsGroundY);
+                    ctx.lineTo(obs.x + obs.width / 2, obsGroundY - obs.height + 5);
+                    ctx.lineTo(obs.x + obs.width - 10, obsGroundY);
                     ctx.closePath();
                     ctx.fill();
                 } else if (obs.type === 'tree') {
                     ctx.fillStyle = '#8B4513';
-                    ctx.fillRect(obs.x + 15, groundY - 40, 10, 40);
+                    ctx.fillRect(obs.x + 15, obsGroundY - 40, 10, 40);
                     
                     ctx.fillStyle = '#228B22';
                     ctx.beginPath();
-                    ctx.moveTo(obs.x, groundY - 40);
-                    ctx.lineTo(obs.x + 20, groundY - obs.height);
-                    ctx.lineTo(obs.x + 40, groundY - 40);
+                    ctx.moveTo(obs.x, obsGroundY - 40);
+                    ctx.lineTo(obs.x + 20, obsGroundY - obs.height);
+                    ctx.lineTo(obs.x + 40, obsGroundY - 40);
                     ctx.closePath();
                     ctx.fill();
                     
                     ctx.beginPath();
-                    ctx.moveTo(obs.x + 5, groundY - 60);
-                    ctx.lineTo(obs.x + 20, groundY - obs.height - 10);
-                    ctx.lineTo(obs.x + 35, groundY - 60);
+                    ctx.moveTo(obs.x + 5, obsGroundY - 60);
+                    ctx.lineTo(obs.x + 20, obsGroundY - obs.height - 10);
+                    ctx.lineTo(obs.x + 35, obsGroundY - 60);
                     ctx.closePath();
                     ctx.fill();
                 }
@@ -420,8 +441,26 @@
             });
         }
         
+        function spawnCoinsAtPosition(x, y, count = 1) {
+            const startX = x;
+            const startY = y;
+            
+            for (let i = 0; i < count; i++) {
+                const coin = {
+                    x: startX + i * 40,
+                    y: startY + (i % 2 === 0 ? 0 : -20),
+                    size: 25,
+                    collected: false
+                };
+                coinItems.push(coin);
+            }
+        }
+        
         function spawnObstacle() {
             if (isBonusMode) return;
+            
+            const distanceToLastObstacle = canvas.width + 50 - lastObstacleX;
+            if (distanceToLastObstacle < minObstacleDistance) return;
             
             if (Math.random() < 0.02) {
                 const type = Math.random() < 0.5 ? 'rock' : 'tree';
@@ -432,20 +471,27 @@
                     type: type
                 };
                 obstacles.push(obstacle);
+                lastObstacleX = obstacle.x;
+                
+                const obsGroundY = getGroundY(obstacle.x + obstacle.width / 2);
+                
+                spawnCoinsAtPosition(obstacle.x - 80, obsGroundY - 50, 2);
+                spawnCoinsAtPosition(obstacle.x + obstacle.width + 20, obsGroundY - 80, 1);
             }
         }
         
         function spawnCoin() {
-            const spawnChance = isBonusMode ? 0.1 : 0.03;
-            
-            if (Math.random() < spawnChance) {
-                const coin = {
-                    x: canvas.width + 50,
-                    y: groundY - 50 - Math.random() * 150,
-                    size: 25,
-                    collected: false
-                };
-                coinItems.push(coin);
+            if (isBonusMode) {
+                const spawnChance = 0.1;
+                if (Math.random() < spawnChance) {
+                    const coin = {
+                        x: canvas.width + 50,
+                        y: getGroundY(canvas.width + 50) - 50 - Math.random() * 150,
+                        size: 25,
+                        collected: false
+                    };
+                    coinItems.push(coin);
+                }
             }
         }
         
@@ -454,6 +500,7 @@
             
             score += Math.floor(gameSpeed);
             mountainOffset += gameSpeed;
+            slopeOffset += gameSpeed;
             
             snowflakes.forEach(flake => {
                 flake.y += flake.speed;
@@ -468,11 +515,13 @@
                 }
             });
             
+            const currentGroundY = getGroundY(player.x + player.width / 2);
+            
             player.velocityY += player.gravity;
             player.y += player.velocityY;
             
-            if (player.y >= groundY - player.height) {
-                player.y = groundY - player.height;
+            if (player.y >= currentGroundY - player.height) {
+                player.y = currentGroundY - player.height;
                 player.velocityY = 0;
                 player.isJumping = false;
             }
@@ -510,9 +559,10 @@
             
             if (!isBonusMode) {
                 obstacles.forEach(obs => {
+                    const obsGroundY = getGroundY(obs.x + obs.width / 2);
                     const obsHitbox = {
                         x: obs.x + 5,
-                        y: groundY - obs.height + 10,
+                        y: obsGroundY - obs.height + 10,
                         width: obs.width - 10,
                         height: obs.height - 10
                     };
@@ -580,9 +630,11 @@
             obstacles = [];
             coinItems = [];
             mountainOffset = 0;
+            slopeOffset = 0;
+            lastObstacleX = -200;
             
             player.x = 150;
-            player.y = groundY - player.height;
+            player.y = getGroundY(player.x + player.width / 2) - player.height;
             player.velocityY = 0;
             player.isJumping = false;
             
